@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import type { Where } from 'payload'
 
-import { siteImages } from '@/constants/siteImages'
+import { PropertiesHeroVideo } from '@/components/PropertiesHeroVideo'
 import { PropertyCard } from '@/components/PropertyCard'
 import { PropertyFilters } from '@/components/PropertyFilters'
 import { PropertyModeSelector, type PropertyMode } from '@/components/PropertyModeSelector'
@@ -142,11 +142,7 @@ export default async function PropertiesPage({ searchParams }: Args) {
   return (
     <main className="bg-[#f8f6f0] text-[#26383d]">
       <section className="relative flex min-h-[27rem] items-center overflow-hidden bg-[#073f4d] text-white md:min-h-[34rem]">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${siteImages.aerial})` }}
-        />
+        <PropertiesHeroVideo />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,63,77,0.84),rgba(7,63,77,0.56)),linear-gradient(0deg,rgba(7,63,77,0.62),rgba(7,63,77,0.18))]" />
         <div className="container relative py-10 text-center md:py-24">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/76 md:text-sm md:tracking-[0.22em]">Coastline Realty listings</p>
