@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
+import { createPageMetadata } from '@/utilities/seo'
 
-export const metadata: Metadata = {
-  title: 'Services | Coastline Realty',
+export const metadata: Metadata = createPageMetadata({
+  title: 'Real Estate Services in Sri Lanka',
+  path: '/services',
   description:
     'Real estate brokering, deal advisory, legal support, and property management services for property decisions in Sri Lanka.',
-}
+})
 
 const services = [
   {

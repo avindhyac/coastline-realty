@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { calculateRentalTerms } from '@/utilities/calculateRentalTerms'
 
 const terms = {
-  monthlyRent: 250_000,
+  listedPriceTotal: 250_000,
   advanceRentMonths: 6,
   securityDepositMonths: 3,
   reservationFee: 100_000,
 }
 
 describe('rental financial terms', () => {
-  it('matches the offer-letter calculations', () => {
+  it('uses the listed price as monthly rent for the offer-letter calculations', () => {
     expect(calculateRentalTerms(terms)).toEqual({
       advanceRentAmount: 1_500_000,
       securityDepositAmount: 750_000,
@@ -30,7 +30,7 @@ describe('rental financial terms', () => {
   })
 
   it('calculates each amount independently when only one month term is known', () => {
-    expect(calculateRentalTerms({ monthlyRent: 250_000, advanceRentMonths: 6 })).toEqual({
+    expect(calculateRentalTerms({ listedPriceTotal: 250_000, advanceRentMonths: 6 })).toEqual({
       advanceRentAmount: 1_500_000,
       securityDepositAmount: null,
       payableOnSigning: null,
@@ -60,7 +60,7 @@ describe('rental financial terms', () => {
 
   it('rounds currency calculations to two decimal places', () => {
     expect(calculateRentalTerms({
-      monthlyRent: 100.1,
+      listedPriceTotal: 100.1,
       advanceRentMonths: 3,
       securityDepositMonths: 1,
       reservationFee: 0,

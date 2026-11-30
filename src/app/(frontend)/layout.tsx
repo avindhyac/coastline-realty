@@ -6,15 +6,15 @@ import { GeistSans } from 'geist/font/sans'
 import React from 'react'
 
 import { AdminBar } from '@/components/AdminBar'
+import { SiteIntro } from '@/components/SiteIntro'
 import { Footer } from '@/Footer/Component'
 import { Header } from '@/Header/Component'
 import { Providers } from '@/providers'
 import { InitTheme } from '@/providers/Theme/InitTheme'
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
+import { absoluteURL, createPageMetadata, serializeJsonLd, siteDescription, siteName } from '@/utilities/seo'
 import { draftMode } from 'next/headers'
 
 import './globals.css'
-import { getServerSideURL } from '@/utilities/getURL'
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { isEnabled } = await draftMode()
@@ -27,7 +27,35 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link href="/heldane-test-converted.woff2" rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd({
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'RealEstateAgent',
+                '@id': absoluteURL('/#organization'),
+                name: siteName,
+                url: absoluteURL('/'),
+                description: siteDescription,
+                logo: absoluteURL('/media/coastline-logo-black-trimmed.png'),
+                image: absoluteURL('/media/coastline-office.jpeg'),
+                areaServed: { '@type': 'Country', name: 'Sri Lanka' },
+                ...(process.env.NEXT_PUBLIC_CONTACT_PHONE ? { telephone: process.env.NEXT_PUBLIC_CONTACT_PHONE } : {}),
+              },
+              {
+                '@type': 'WebSite',
+                '@id': absoluteURL('/#website'),
+                name: siteName,
+                url: absoluteURL('/'),
+                inLanguage: 'en-LK',
+                publisher: { '@id': absoluteURL('/#organization') },
+              },
+            ],
+          }) }}
+        />
         <InitTheme />
+        {!isEnabled && <SiteIntro />}
         <Providers>
           <AdminBar
             adminBarProps={{
@@ -46,11 +74,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   )
 }
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getServerSideURL()),
-  openGraph: mergeOpenGraph(),
-  twitter: {
-    card: 'summary_large_image',
-    creator: '@payloadcms',
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const { isEnabled } = await draftMode()
+  const { alternates: _alternates, ...defaults } = createPageMetadata({ title: siteName, path: '/' })
+  const isPreview = isEnabled || process.env.VERCEL_ENV === 'preview'
+  return {
+    ...defaults,
+    metadataBase: new URL(absoluteURL('/')),
+    robots: isPreview ? { index: false, follow: false } : {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
+    },
+  }
 }

@@ -9,12 +9,13 @@ import { PropertyModeSelector } from '@/components/PropertyModeSelector'
 import { UrbanPropertiesShowcase } from '@/components/UrbanPropertiesShowcase'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
+import { createPageMetadata } from '@/utilities/seo'
 
-export const metadata: Metadata = {
-  title: 'Coastline Realty | Sri Lankan Coastal Property',
-  description:
-    'A boutique real estate agency for distinctive homes, villas, land, and coastal investments across Sri Lanka.',
-}
+export const metadata: Metadata = createPageMetadata({
+  title: 'Sri Lanka Property for Sale & Rent | Coastline Realty',
+  description: 'Discover homes, villas, apartments and land for sale, rent and lease in Sri Lanka. Coastline Realty offers local property guidance and private advisory.',
+  path: '/',
+})
 
 export default async function Home() {
   const payload = await getPayload({ config: configPromise })

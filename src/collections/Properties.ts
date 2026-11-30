@@ -86,6 +86,7 @@ export const Properties: CollectionConfig = {
     listingType: true,
     propertyType: true,
     listingStatus: true,
+    isOccupied: true,
     city: true,
     listedPriceTotal: true,
     extentPerches: true,
@@ -117,6 +118,17 @@ export const Properties: CollectionConfig = {
                 { name: 'propertyType', type: 'select', options: ['Bare Land', 'House', 'Villa', 'Apartment', 'Commercial', 'Agricultural', 'Warehouse', 'Mixed-Use'], required: true, admin: { width: '34%' } },
                 { name: 'listingStatus', label: 'Status', type: 'select', defaultValue: 'Active', options: ['Active', 'Under Offer', 'Sold', 'Withdrawn', 'Expired'], required: true, admin: { width: '33%' } },
               ],
+            },
+            {
+              name: 'isOccupied',
+              label: 'Occupied',
+              type: 'checkbox',
+              defaultValue: false,
+              index: true,
+              admin: {
+                condition: (data) => data.listingType === 'Rent' || data.listingType === 'Lease',
+                description: 'Occupied rentals remain visible, after available properties in search results.',
+              },
             },
             { name: 'subType', type: 'text' },
             {
@@ -195,24 +207,19 @@ export const Properties: CollectionConfig = {
         {
           label: 'Pricing & Internal',
           fields: [
-            { name: 'listedPriceTotal', type: 'number', required: true, min: 0 },
+            {
+              name: 'listedPriceTotal',
+              type: 'number',
+              required: true,
+              min: 0,
+              admin: { description: 'Asking price for sales; monthly rent for Rent/Lease listings (LKR).' },
+            },
             {
               type: 'row',
               admin: {
                 condition: (data) => data.listingType === 'Rent' || data.listingType === 'Lease',
               },
               fields: [
-                {
-                  name: 'monthlyRent',
-                  label: 'Monthly Rent (LKR)',
-                  type: 'number',
-                  min: 0.01,
-                  access: { read: ({ req }) => Boolean(req.user) },
-                  admin: {
-                    width: '50%',
-                    description: 'Internal only: rent per month, separate from the listed price.',
-                  },
-                },
                 {
                   name: 'reservationFee',
                   label: 'Reservation Fee (LKR)',

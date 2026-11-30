@@ -787,6 +787,10 @@ export interface Property {
   propertyType:
     'Bare Land' | 'House' | 'Villa' | 'Apartment' | 'Commercial' | 'Agricultural' | 'Warehouse' | 'Mixed-Use';
   listingStatus: 'Active' | 'Under Offer' | 'Sold' | 'Withdrawn' | 'Expired';
+  /**
+   * Occupied rentals remain visible, after available properties in search results.
+   */
+  isOccupied?: boolean | null;
   subType?: string | null;
   /**
    * Featured properties appear before regular listings within their Buy/Rent/Lease category.
@@ -818,11 +822,10 @@ export interface Property {
   pool?: boolean | null;
   distanceToBeachM?: number | null;
   furnishedStatus?: ('Furnished' | 'Unfurnished' | 'Partially Furnished') | null;
-  listedPriceTotal: number;
   /**
-   * Internal only: rent per month, separate from the listed price.
+   * Asking price for sales; monthly rent for Rent/Lease listings (LKR).
    */
-  monthlyRent?: number | null;
+  listedPriceTotal: number;
   /**
    * Internal only: non-refundable fee deducted on signing. Leave blank if unknown; enter 0 for no fee.
    */
@@ -1326,6 +1329,7 @@ export interface PropertiesSelect<T extends boolean = true> {
   listingType?: T;
   propertyType?: T;
   listingStatus?: T;
+  isOccupied?: T;
   subType?: T;
   featured?: T;
   featuredSortOrder?: T;
@@ -1349,7 +1353,6 @@ export interface PropertiesSelect<T extends boolean = true> {
   distanceToBeachM?: T;
   furnishedStatus?: T;
   listedPriceTotal?: T;
-  monthlyRent?: T;
   reservationFee?: T;
   advanceRentMonths?: T;
   securityDepositMonths?: T;

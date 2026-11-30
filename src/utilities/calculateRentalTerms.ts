@@ -1,23 +1,23 @@
 type RentalTerms = {
-  monthlyRent?: number | null
+  listedPriceTotal?: number | null
   advanceRentMonths?: number | null
   securityDepositMonths?: number | null
   reservationFee?: number | null
 }
 
 export function calculateRentalTerms({
-  monthlyRent,
+  listedPriceTotal,
   advanceRentMonths,
   securityDepositMonths,
   reservationFee,
 }: RentalTerms) {
   const money = (value: number) => Math.round(value * 100) / 100
-  const advanceRentAmount = monthlyRent == null || advanceRentMonths == null
+  const advanceRentAmount = listedPriceTotal == null || advanceRentMonths == null
     ? null
-    : money(monthlyRent * advanceRentMonths)
-  const securityDepositAmount = monthlyRent == null || securityDepositMonths == null
+    : money(listedPriceTotal * advanceRentMonths)
+  const securityDepositAmount = listedPriceTotal == null || securityDepositMonths == null
     ? null
-    : money(monthlyRent * securityDepositMonths)
+    : money(listedPriceTotal * securityDepositMonths)
   const payableOnSigning = advanceRentAmount == null || securityDepositAmount == null || reservationFee == null
     ? null
     : money(advanceRentAmount + securityDepositAmount - reservationFee)

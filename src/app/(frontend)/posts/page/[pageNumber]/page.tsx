@@ -1,4 +1,5 @@
 import type { Metadata } from 'next/types'
+import { createPageMetadata } from '@/utilities/seo'
 
 import { CollectionArchive } from '@/components/CollectionArchive'
 import { PageRange } from '@/components/PageRange'
@@ -64,9 +65,10 @@ export default async function Page({ params: paramsPromise }: Args) {
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { pageNumber } = await paramsPromise
-  return {
-    title: `Payload Website Template Posts Page ${pageNumber || ''}`,
-  }
+  return createPageMetadata({
+    title: `Sri Lanka Property Insights — Page ${pageNumber}`,
+    path: pageNumber === '1' ? '/posts' : `/posts/page/${encodeURIComponent(pageNumber)}`,
+  })
 }
 
 export async function generateStaticParams() {
