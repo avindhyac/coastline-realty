@@ -1,9 +1,10 @@
-import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionConfig, NumberField } from 'payload'
 
 import { authenticated } from '@/access/authenticated'
 import { authenticatedOrPublished } from '@/access/authenticatedOrPublished'
 import { generatePreviewPath } from '@/utilities/generatePreviewPath'
-import { slugField } from 'payload'
+import { calculateRentalTerms } from '@/utilities/calculateRentalTerms'
+import { slugField, ValidationError } from 'payload'
 
 const calculatePropertyFields: CollectionBeforeChangeHook = async ({ data, operation, req, originalDoc }) => {
   const extent = Number(data.extentPerches || originalDoc?.extentPerches || 0)
@@ -30,6 +31,22 @@ const calculatePropertyFields: CollectionBeforeChangeHook = async ({ data, opera
     const start = new Date(listedDate).getTime()
     const end = new Date(exitDate).getTime()
     data.daysOnMarket = Math.max(0, Math.ceil((end - start) / 86400000))
+  }
+
+  const rentalTerms = { ...originalDoc, ...data }
+  if (rentalTerms.listingType === 'Rent' || rentalTerms.listingType === 'Lease') {
+    try {
+      Object.assign(data, calculateRentalTerms(rentalTerms))
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+      throw new ValidationError({
+        errors: [{ path: 'reservationFee', message: error.message }],
+      })
+    }
+  } else {
+    data.advanceRentAmount = null
+    data.securityDepositAmount = null
+    data.payableOnSigning = null
   }
 
   return data
@@ -69,6 +86,7 @@ export const Properties: CollectionConfig = {
     listingType: true,
     propertyType: true,
     listingStatus: true,
+    isOccupied: true,
     city: true,
     listedPriceTotal: true,
     extentPerches: true,
@@ -100,6 +118,17 @@ export const Properties: CollectionConfig = {
                 { name: 'propertyType', type: 'select', options: ['Bare Land', 'House', 'Villa', 'Apartment', 'Commercial', 'Agricultural', 'Warehouse', 'Mixed-Use'], required: true, admin: { width: '34%' } },
                 { name: 'listingStatus', label: 'Status', type: 'select', defaultValue: 'Active', options: ['Active', 'Under Offer', 'Sold', 'Withdrawn', 'Expired'], required: true, admin: { width: '33%' } },
               ],
+            },
+            {
+              name: 'isOccupied',
+              label: 'Occupied',
+              type: 'checkbox',
+              defaultValue: false,
+              index: true,
+              admin: {
+                condition: (data) => data.listingType === 'Rent' || data.listingType === 'Lease',
+                description: 'Occupied rentals remain visible, after available properties in search results.',
+              },
             },
             { name: 'subType', type: 'text' },
             {
@@ -178,7 +207,80 @@ export const Properties: CollectionConfig = {
         {
           label: 'Pricing & Internal',
           fields: [
-            { name: 'listedPriceTotal', type: 'number', required: true, min: 0 },
+            {
+              name: 'listedPriceTotal',
+              type: 'number',
+              required: true,
+              min: 0,
+              admin: { description: 'Asking price for sales; monthly rent for Rent/Lease listings (LKR).' },
+            },
+            {
+              type: 'row',
+              admin: {
+                condition: (data) => data.listingType === 'Rent' || data.listingType === 'Lease',
+              },
+              fields: [
+                {
+                  name: 'reservationFee',
+                  label: 'Reservation Fee (LKR)',
+                  type: 'number',
+                  min: 0,
+                  access: { read: ({ req }) => Boolean(req.user) },
+                  admin: {
+                    width: '50%',
+                    description: 'Internal only: non-refundable fee deducted on signing. Leave blank if unknown; enter 0 for no fee.',
+                  },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              admin: {
+                condition: (data) => data.listingType === 'Rent' || data.listingType === 'Lease',
+              },
+              fields: [
+                { name: 'advanceRentMonths', label: 'Advance Rent (Months)' },
+                { name: 'securityDepositMonths', label: 'Security Deposit (Months)' },
+              ].map(({ name, label }): NumberField => ({
+                name,
+                label,
+                type: 'number',
+                min: 0,
+                access: { read: ({ req }) => Boolean(req.user) },
+                validate: (value) => value == null || (Number.isInteger(value) && value >= 0)
+                  || 'Enter a non-negative whole number of months.',
+                admin: {
+                  width: '50%',
+                  step: 1,
+                  description: 'Internal only: leave blank if unknown; enter 0 if not required.',
+                },
+              })),
+            },
+            {
+              type: 'row',
+              admin: {
+                condition: (data) => data.listingType === 'Rent' || data.listingType === 'Lease',
+              },
+              fields: [
+                { name: 'advanceRentAmount', label: 'Advance Rent Amount (LKR)', description: 'Monthly rent × advance months.' },
+                { name: 'securityDepositAmount', label: 'Security Deposit Amount (LKR)', description: 'Monthly rent × deposit months.' },
+                { name: 'payableOnSigning', label: 'Payable on Signing (LKR)', description: 'Advance plus deposit, less reservation fee. Blank until all terms are entered.' },
+              ].map(({ name, label, description }): NumberField => ({
+                name,
+                label,
+                type: 'number',
+                access: {
+                  read: ({ req }) => Boolean(req.user),
+                  create: () => false,
+                  update: () => false,
+                },
+                admin: {
+                  width: '33%',
+                  readOnly: true,
+                  description: `Internal only. Calculated on save: ${description}`,
+                },
+              })),
+            },
             { name: 'pricePerPerchListed', type: 'number', admin: { readOnly: true } },
             { name: 'soldPriceTotal', type: 'number', min: 0 },
             { name: 'pricePerPerchSold', type: 'number', admin: { readOnly: true } },

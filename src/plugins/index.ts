@@ -12,17 +12,16 @@ import { searchFields } from '@/search/fieldOverrides'
 import { beforeSyncWithSearch } from '@/search/beforeSync'
 
 import { Page, Post } from '@/payload-types'
-import { getServerSideURL } from '@/utilities/getURL'
+import { absoluteURL, siteName } from '@/utilities/seo'
 import { Media } from '@/collections/Media'
 
 const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
-  return doc?.title ? `${doc.title} | Payload Website Template` : 'Payload Website Template'
+  return doc?.title ? `${doc.title} | ${siteName}` : siteName
 }
 
-const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
-  const url = getServerSideURL()
-
-  return doc?.slug ? `${url}/${doc.slug}` : url
+const generateURL: GenerateURL<Post | Page> = ({ doc, collectionSlug }) => {
+  const slug = doc?.slug ? encodeURIComponent(doc.slug) : ''
+  return absoluteURL(collectionSlug === 'posts' ? `/posts/${slug}` : slug && slug !== 'home' ? `/${slug}` : '/')
 }
 
 export const plugins: Plugin[] = [

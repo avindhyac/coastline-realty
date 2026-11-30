@@ -1,16 +1,18 @@
 import type { Metadata } from 'next'
-import { getServerSideURL } from './getURL'
+import { absoluteURL, defaultSocialImage, siteDescription, siteName } from './seo'
 
 const defaultOpenGraph: Metadata['openGraph'] = {
   type: 'website',
-  description: 'An open-source website built with Payload and Next.js.',
+  description: siteDescription,
+  locale: 'en_LK',
   images: [
     {
-      url: `${getServerSideURL()}/website-template-OG.webp`,
+      url: absoluteURL(defaultSocialImage),
+      alt: 'Coastline Realty — Sri Lanka real estate',
     },
   ],
-  siteName: 'Payload Website Template',
-  title: 'Payload Website Template',
+  siteName,
+  title: siteName,
 }
 
 export const mergeOpenGraph = (og?: Metadata['openGraph']): Metadata['openGraph'] => {

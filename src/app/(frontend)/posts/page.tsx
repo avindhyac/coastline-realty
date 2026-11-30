@@ -1,4 +1,5 @@
 import type { Metadata } from 'next/types'
+import { createPageMetadata } from '@/utilities/seo'
 
 import { CollectionArchive } from '@/components/CollectionArchive'
 import { PageRange } from '@/components/PageRange'
@@ -57,7 +58,9 @@ export default async function Page() {
 }
 
 export function generateMetadata(): Metadata {
-  return {
-    title: `Payload Website Template Posts`,
-  }
+  return createPageMetadata({
+    title: 'Sri Lanka Property Insights',
+    description: 'Read property insights, local guidance and real estate updates from Coastline Realty in Sri Lanka.',
+    path: '/posts',
+  })
 }

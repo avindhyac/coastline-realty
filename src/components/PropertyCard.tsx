@@ -29,6 +29,9 @@ export function PropertyCard({ property, priority = false }: { property: Propert
             <div className="flex h-full items-center justify-center p-8 text-center text-[#073f4d]">Image coming soon</div>
           )}
           <span className="absolute left-4 top-4 rounded bg-[#073f4d] px-4 py-2 text-sm font-bold text-white">For {property.listingType}</span>
+          {property.listingType !== 'Sale' && property.isOccupied ? (
+            <span className="absolute bottom-4 left-4 rounded bg-[#26383d] px-4 py-2 text-sm font-bold text-white">Occupied</span>
+          ) : null}
         </div>
         <div className="flex flex-1 flex-col p-6">
           <div className="mb-3 flex items-center justify-between gap-4 text-sm font-semibold text-[#123f4b]/80">

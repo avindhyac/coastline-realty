@@ -1,4 +1,5 @@
 import type { Metadata } from 'next/types'
+import { createPageMetadata } from '@/utilities/seo'
 
 import { CollectionArchive } from '@/components/CollectionArchive'
 import configPromise from '@payload-config'
@@ -82,7 +83,5 @@ export default async function Page({ searchParams: searchParamsPromise }: Args) 
 }
 
 export function generateMetadata(): Metadata {
-  return {
-    title: `Payload Website Template Search`,
-  }
+  return createPageMetadata({ title: 'Search', path: '/search', noIndex: true })
 }

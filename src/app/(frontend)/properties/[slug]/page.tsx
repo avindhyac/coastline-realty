@@ -15,6 +15,9 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { getPayload } from 'payload'
 import { getServerSideURL } from '@/utilities/getURL'
+import { propertyMetadata, propertyStructuredData } from '@/utilities/propertySEO'
+import { serializeJsonLd } from '@/utilities/seo'
+import { propertyListingSort, propertyListingWhere } from '@/utilities/propertyListingQuery'
 
 const isMedia = (value: unknown): value is MediaType => typeof value === 'object' && value !== null && 'id' in value
 const labelize = (value?: string | null) => value || '—'
@@ -87,6 +90,7 @@ export default async function PropertyDetailPage({ params: paramsPromise }: Args
 
   return (
     <main className="bg-[#f4f1e9] pb-24 text-[#26383d] md:pb-0">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(propertyStructuredData(property)) }} />
       <section className="hidden border-b border-[#123f4b]/10 bg-[#fbfaf7] md:block">
         <div className="container py-5 text-xs text-[#26383d]/70">
           <Link href="/" className="md:hover:text-[#073f4d]">Home</Link> <span className="mx-2">›</span>
@@ -146,7 +150,7 @@ export default async function PropertyDetailPage({ params: paramsPromise }: Args
         <div className="mt-5 hidden gap-5 border-b border-[#123f4b]/10 pb-7 md:grid md:grid-cols-2 lg:grid-cols-5">
           {property.pool ? <Feature icon="≋" title="Private pool" text="Resort-style coastal living" /> : null}
           {property.seaView ? <Feature icon="〰" title="Ocean view" text="Views toward the water" /> : null}
-          <Feature icon="⌂" title={labelize(property.propertyType)} text={property.listingStatus} />
+          <Feature icon="⌂" title={labelize(property.propertyType)} text={property.listingType !== 'Sale' && property.isOccupied ? 'Occupied' : property.listingStatus} />
           {property.distanceToBeachM ? <Feature icon="☼" title="Beach access" text={`${property.distanceToBeachM}m to the coast`} /> : null}
           {property.furnishedStatus ? <Feature icon="◇" title={property.furnishedStatus} text="Furnishing status" /> : null}
         </div>
@@ -156,7 +160,7 @@ export default async function PropertyDetailPage({ params: paramsPromise }: Args
         <div className="rounded-sm border border-[#123f4b]/10 bg-white/55 p-7 shadow-[0_18px_60px_rgba(18,63,75,0.06)]">
           <h2 className="text-3xl text-[#123f4b]">Facts & features</h2>
           <div className="mt-7 grid gap-8 md:grid-cols-3">
-            <div><h3 className="mb-5 font-sans text-xs font-bold uppercase tracking-[0.22em] text-[#123f4b]">Property</h3><dl className="space-y-4"><Detail label="Type" value={property.propertyType} /><Detail label="Status" value={property.listingStatus} /><Detail label="Title" value={property.titleType} /><Detail label="Extent" value={property.extentPerches ? `${property.extentPerches} Perches` : null} /></dl></div>
+            <div><h3 className="mb-5 font-sans text-xs font-bold uppercase tracking-[0.22em] text-[#123f4b]">Property</h3><dl className="space-y-4"><Detail label="Type" value={property.propertyType} /><Detail label="Status" value={property.listingType !== 'Sale' && property.isOccupied ? 'Occupied' : property.listingStatus} /><Detail label="Title" value={property.titleType} /><Detail label="Extent" value={property.extentPerches ? `${property.extentPerches} Perches` : null} /></dl></div>
             <div><h3 className="mb-5 font-sans text-xs font-bold uppercase tracking-[0.22em] text-[#123f4b]">Interior & amenities</h3><dl className="space-y-4"><Detail label="Bedrooms" value={property.bedrooms} /><Detail label="Bathrooms" value={property.bathrooms} /><Detail label="Sea view" value={property.seaView ? 'Yes' : null} /><Detail label="Pool" value={property.pool ? 'Yes' : null} /><Detail label="Furnished" value={property.furnishedStatus} /><Detail label="Frontage" value={property.frontageFt ? `${property.frontageFt} ft` : null} /></dl></div>
             <div><h3 className="mb-5 font-sans text-xs font-bold uppercase tracking-[0.22em] text-[#123f4b]">Location</h3><p className="text-sm leading-7 text-[#26383d]/75">{property.address}. {location}</p>{property.distanceToBeachM ? <p className="mt-4 text-sm font-medium text-[#123f4b]">{property.distanceToBeachM}m to the coast</p> : null}{property.googleMapsLink ? <a className="mt-5 inline-block text-xs font-bold uppercase tracking-[0.18em] text-[#073f4d] underline underline-offset-4" href={property.googleMapsLink} target="_blank" rel="noreferrer">View on map ↗</a> : null}</div>
           </div>
@@ -202,7 +206,8 @@ export default async function PropertyDetailPage({ params: paramsPromise }: Args
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
   const { slug } = await paramsPromise
   const property = await queryPropertyBySlug({ slug: decodeURIComponent(slug) })
-  return { title: property ? `${property.title} | Coastline Realty` : 'Property | Coastline Realty', description: property?.description || 'Explore this Coastline Realty property listing.' }
+  if (!property) return { title: 'Property not found | Coastline Realty', robots: { index: false } }
+  return propertyMetadata(property)
 }
 
 const queryPropertyBySlug = cache(async ({ slug }: { slug: string }): Promise<Property | null> => {
@@ -235,12 +240,11 @@ const querySimilarProperties = cache(async (property: Property): Promise<Propert
     limit: 3,
     overrideAccess: false,
     pagination: false,
-    sort: '-featured,featuredSortOrder,-createdAt',
+    sort: propertyListingSort(property.listingType),
     where: {
       and: [
         { id: { not_equals: property.id } },
-        { listingStatus: { in: ['Active', 'Under Offer'] } },
-        { listingType: { equals: property.listingType } },
+        propertyListingWhere(property.listingType),
         {
           or: [
             ...(property.city ? [{ city: { equals: property.city } }] : []),

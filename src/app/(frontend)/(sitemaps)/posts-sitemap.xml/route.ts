@@ -2,21 +2,17 @@ import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
+import { absoluteURL } from '@/utilities/seo'
 
 const getPostsSitemap = unstable_cache(
   async () => {
     const payload = await getPayload({ config })
-    const SITE_URL =
-      process.env.NEXT_PUBLIC_SERVER_URL ||
-      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-      'https://example.com'
-
     const results = await payload.find({
       collection: 'posts',
       overrideAccess: false,
       draft: false,
       depth: 0,
-      limit: 1000,
+      limit: 0,
       pagination: false,
       where: {
         _status: {
@@ -35,7 +31,7 @@ const getPostsSitemap = unstable_cache(
       ? results.docs
           .filter((post) => Boolean(post?.slug))
           .map((post) => ({
-            loc: `${SITE_URL}/posts/${post?.slug}`,
+            loc: absoluteURL(`/posts/${encodeURIComponent(post.slug || '')}`),
             lastmod: post.updatedAt || dateFallback,
           }))
       : []
@@ -45,6 +41,7 @@ const getPostsSitemap = unstable_cache(
   ['posts-sitemap'],
   {
     tags: ['posts-sitemap'],
+    revalidate: 3600,
   },
 )
 

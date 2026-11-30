@@ -787,6 +787,10 @@ export interface Property {
   propertyType:
     'Bare Land' | 'House' | 'Villa' | 'Apartment' | 'Commercial' | 'Agricultural' | 'Warehouse' | 'Mixed-Use';
   listingStatus: 'Active' | 'Under Offer' | 'Sold' | 'Withdrawn' | 'Expired';
+  /**
+   * Occupied rentals remain visible, after available properties in search results.
+   */
+  isOccupied?: boolean | null;
   subType?: string | null;
   /**
    * Featured properties appear before regular listings within their Buy/Rent/Lease category.
@@ -818,7 +822,34 @@ export interface Property {
   pool?: boolean | null;
   distanceToBeachM?: number | null;
   furnishedStatus?: ('Furnished' | 'Unfurnished' | 'Partially Furnished') | null;
+  /**
+   * Asking price for sales; monthly rent for Rent/Lease listings (LKR).
+   */
   listedPriceTotal: number;
+  /**
+   * Internal only: non-refundable fee deducted on signing. Leave blank if unknown; enter 0 for no fee.
+   */
+  reservationFee?: number | null;
+  /**
+   * Internal only: leave blank if unknown; enter 0 if not required.
+   */
+  advanceRentMonths?: number | null;
+  /**
+   * Internal only: leave blank if unknown; enter 0 if not required.
+   */
+  securityDepositMonths?: number | null;
+  /**
+   * Internal only. Calculated on save: Monthly rent × advance months.
+   */
+  advanceRentAmount?: number | null;
+  /**
+   * Internal only. Calculated on save: Monthly rent × deposit months.
+   */
+  securityDepositAmount?: number | null;
+  /**
+   * Internal only. Calculated on save: Advance plus deposit, less reservation fee. Blank until all terms are entered.
+   */
+  payableOnSigning?: number | null;
   pricePerPerchListed?: number | null;
   soldPriceTotal?: number | null;
   pricePerPerchSold?: number | null;
@@ -1298,6 +1329,7 @@ export interface PropertiesSelect<T extends boolean = true> {
   listingType?: T;
   propertyType?: T;
   listingStatus?: T;
+  isOccupied?: T;
   subType?: T;
   featured?: T;
   featuredSortOrder?: T;
@@ -1321,6 +1353,12 @@ export interface PropertiesSelect<T extends boolean = true> {
   distanceToBeachM?: T;
   furnishedStatus?: T;
   listedPriceTotal?: T;
+  reservationFee?: T;
+  advanceRentMonths?: T;
+  securityDepositMonths?: T;
+  advanceRentAmount?: T;
+  securityDepositAmount?: T;
+  payableOnSigning?: T;
   pricePerPerchListed?: T;
   soldPriceTotal?: T;
   pricePerPerchSold?: T;

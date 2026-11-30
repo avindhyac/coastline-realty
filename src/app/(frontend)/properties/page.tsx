@@ -1,17 +1,27 @@
 import type { Metadata } from 'next'
 import type { Where } from 'payload'
 
-import { siteImages } from '@/constants/siteImages'
+import { PropertiesHeroVideo } from '@/components/PropertiesHeroVideo'
 import { PropertyCard } from '@/components/PropertyCard'
 import { PropertyFilters } from '@/components/PropertyFilters'
 import { PropertyModeSelector, type PropertyMode } from '@/components/PropertyModeSelector'
 import { PropertySearchBar } from '@/components/PropertySearchBar'
+import { propertyListingSort, propertyListingWhere } from '@/utilities/propertyListingQuery'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
+import { createPageMetadata } from '@/utilities/seo'
 
-export const metadata: Metadata = {
-  title: 'Properties | Coastline Realty',
-  description: 'Explore Coastline Realty listings across Sri Lanka, from south coast villas to land and rental opportunities.',
+export async function generateMetadata({ searchParams }: Args): Promise<Metadata> {
+  const params = await searchParams
+  const mode = parseMode(params?.mode)
+  const labels = { buy: 'Sale', rent: 'Rent', lease: 'Lease' }
+  const filtered = Object.entries(params || {}).some(([key, value]) => key !== 'mode' && Boolean(value))
+  return createPageMetadata({
+    title: `Property for ${labels[mode]} in Sri Lanka`,
+    description: `Explore homes, villas, apartments and land for ${labels[mode].toLowerCase()} in Sri Lanka with Coastline Realty. Browse listings by location, budget and property type.`,
+    path: mode === 'buy' ? '/properties' : `/properties?mode=${mode}`,
+    noIndex: filtered || Boolean(params?.mode && !['buy', 'rent', 'lease'].includes(params.mode)),
+  })
 }
 
 const modeMap: Record<PropertyMode, 'Sale' | 'Rent' | 'Lease'> = {
@@ -70,16 +80,7 @@ export default async function PropertiesPage({ searchParams }: Args) {
     ],
   } : null
   const filters: Where[] = [
-    {
-      listingStatus: {
-        in: ['Active', 'Under Offer'],
-      },
-    },
-    {
-      listingType: {
-        equals: modeMap[activeMode],
-      },
-    },
+    propertyListingWhere(modeMap[activeMode]),
     ...(params?.city ? [{ city: { equals: params.city } }] : []),
     ...(params?.type ? [{ propertyType: { equals: params.type } }] : []),
     ...(params?.beds ? [{ bedrooms: { greater_than_equal: Number(params.beds) } }] : []),
@@ -111,9 +112,10 @@ export default async function PropertiesPage({ searchParams }: Args) {
         extentPerches: true,
         listedPriceTotal: true,
         listingType: true,
+        isOccupied: true,
         featuredImage: true,
       },
-      sort: '-featured,featuredSortOrder,-createdAt',
+      sort: propertyListingSort(modeMap[activeMode]),
       where: {
         and: filters,
       },
@@ -128,12 +130,7 @@ export default async function PropertiesPage({ searchParams }: Args) {
       select: {
         city: true,
       },
-      where: {
-        and: [
-          { listingStatus: { in: ['Active', 'Under Offer'] } },
-          { listingType: { equals: modeMap[activeMode] } },
-        ],
-      },
+      where: propertyListingWhere(modeMap[activeMode]),
     }),
   ])
 
@@ -142,11 +139,7 @@ export default async function PropertiesPage({ searchParams }: Args) {
   return (
     <main className="bg-[#f8f6f0] text-[#26383d]">
       <section className="relative flex min-h-[27rem] items-center overflow-hidden bg-[#073f4d] text-white md:min-h-[34rem]">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${siteImages.aerial})` }}
-        />
+        <PropertiesHeroVideo />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,63,77,0.84),rgba(7,63,77,0.56)),linear-gradient(0deg,rgba(7,63,77,0.62),rgba(7,63,77,0.18))]" />
         <div className="container relative py-10 text-center md:py-24">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/76 md:text-sm md:tracking-[0.22em]">Coastline Realty listings</p>
@@ -164,7 +157,7 @@ export default async function PropertiesPage({ searchParams }: Args) {
       <section id="properties" className="container py-8 md:py-16 lg:py-24">
         <div className="mb-5 flex flex-col justify-between gap-3 border-b border-[#123f4b]/15 pb-5 md:mb-10 md:flex-row md:items-end md:pb-8">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#123f4b]/80 md:text-base md:normal-case md:tracking-normal">Available {activeMode} listings</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#123f4b]/80 md:text-base md:normal-case md:tracking-normal">{activeMode === 'buy' ? 'Available buy listings' : `${activeMode === 'rent' ? 'Rent' : 'Lease'} listings · available & occupied`}</p>
             <h2 className="mt-2 text-3xl tracking-[-0.04em] text-[#073f4d] md:mt-3 md:text-5xl">{properties.docs.length} curated {properties.docs.length === 1 ? 'property' : 'properties'}</h2>
             {searchQuery ? <p className="mt-2 text-sm text-[#26383d]/70">Search results for “{searchQuery}” · <a className="font-bold text-[#073f4d] underline underline-offset-4" href={`/properties?mode=${activeMode}`}>Clear search</a></p> : null}
           </div>

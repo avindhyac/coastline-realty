@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { createPageMetadata } from '@/utilities/seo'
 import type { Form as FormType } from '@payloadcms/plugin-form-builder/types'
 
 import { FormBlock } from '@/blocks/Form/Component'
@@ -7,10 +8,11 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
-export const metadata: Metadata = {
-  title: 'Contact | Coastline Realty',
+export const metadata: Metadata = createPageMetadata({
+  title: 'Contact Coastline Realty',
   description: 'Contact Coastline Realty to begin your Sri Lanka property search or enquire about a listing.',
-}
+  path: '/contact',
+})
 
 export default async function ContactPage() {
   const contactForm = await queryContactForm()

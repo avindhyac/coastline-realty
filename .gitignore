@@ -8,7 +8,14 @@ next-env.d.ts
 .vercel
 
 # Payload default media upload directory
-public/media/
+public/media/*
+
+# Static brand and hero assets (not Payload uploads)
+!public/media/aerial-video.webm
+!public/media/aerial-video-poster.jpg
+!public/media/coastline-logo-black.png
+!public/media/coastline-logo-black-trimmed.png
+!public/media/coastline-office.jpeg
 
 public/robots.txt
 public/sitemap*.xml
