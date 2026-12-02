@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SiteIntro } from '@/components/SiteIntro'
 
+const { mockPathname } = vi.hoisted(() => ({ mockPathname: vi.fn(() => '/') }))
+vi.mock('next/navigation', () => ({ usePathname: mockPathname }))
+
 function mockMotionPreference(matches: boolean) {
   vi.stubGlobal('matchMedia', vi.fn(() => ({
     matches,
@@ -13,6 +16,8 @@ function mockMotionPreference(matches: boolean) {
 }
 
 beforeEach(() => {
+  window.sessionStorage.clear()
+  mockPathname.mockReturnValue('/')
   vi.useFakeTimers()
   mockMotionPreference(false)
 })
@@ -24,6 +29,38 @@ afterEach(() => {
 })
 
 describe('site intro', () => {
+  it('does not replay after a full remount in the same session', () => {
+    const { unmount } = render(createElement(SiteIntro))
+    expect(screen.queryByTestId('site-intro')).not.toBeNull()
+    unmount()
+    render(createElement(SiteIntro))
+    expect(screen.queryByTestId('site-intro')).toBeNull()
+  })
+
+  it('plays again in a new session', () => {
+    const { unmount } = render(createElement(SiteIntro))
+    unmount()
+    window.sessionStorage.clear()
+    render(createElement(SiteIntro))
+    expect(screen.queryByTestId('site-intro')).not.toBeNull()
+  })
+
+  it('does not replay when returning home before the intro finishes', () => {
+    const { rerender } = render(createElement(SiteIntro))
+    mockPathname.mockReturnValue('/properties/beach-villa')
+    rerender(createElement(SiteIntro))
+    mockPathname.mockReturnValue('/')
+    rerender(createElement(SiteIntro))
+    expect(screen.queryByTestId('site-intro')).toBeNull()
+  })
+
+  it.each(['/properties', '/properties/beach-villa', '/contact'])('does not play on %s', (pathname) => {
+    mockPathname.mockReturnValue(pathname)
+    render(createElement(SiteIntro))
+    expect(screen.queryByTestId('site-intro')).toBeNull()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
   it('shows the larger brand and dismisses after 2 seconds', () => {
     render(createElement(SiteIntro))
     expect(screen.getByText('Coastline')).toBeTruthy()

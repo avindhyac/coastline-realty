@@ -60,14 +60,14 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
           <Image
             alt=""
             className="h-11 w-auto md:h-14"
-            height={56}
-            width={36}
-            src="/media/coastline-logo-black-trimmed.png"
+            height={919}
+            width={578}
+            src="/coastline-logo.png"
             priority
           />
-          <span>
+          <span className="flex flex-col items-start gap-1">
             <span className="block font-serif text-[1.7rem] leading-none tracking-[-0.03em] md:text-4xl">Coastline</span>
-            <span className="block text-xs font-bold uppercase tracking-[0.24em] text-[#123f4b]/75 md:text-sm">Realty</span>
+            <span className="block pl-[0.24em] text-xs font-bold uppercase leading-none tracking-[0.24em] text-[#123f4b]/75 md:text-sm">Realty</span>
           </span>
         </Link>
         <Suspense fallback={null}>

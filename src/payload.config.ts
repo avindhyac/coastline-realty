@@ -71,6 +71,8 @@ export default buildConfig({
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
   db: postgresAdapter({
+    // Use explicit migrations; local branch changes must not alter the shared database.
+    push: false,
     pool: {
       connectionString: getDatabaseURL(),
     },

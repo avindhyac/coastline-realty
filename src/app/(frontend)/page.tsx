@@ -67,7 +67,7 @@ export default async function Home() {
           </p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <div className="relative min-h-[330px] overflow-hidden bg-[#d9d4ca] sm:mt-20 sm:min-h-[520px]">
+          <div className="relative min-h-[330px] overflow-hidden bg-[#d9d4ca] sm:min-h-[520px]">
             <Image
               alt="Sri Lankan palm beach from Unsplash"
               className="object-cover"
