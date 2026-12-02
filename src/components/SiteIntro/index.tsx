@@ -1,11 +1,13 @@
 'use client'
 
 import Image from 'next/image'
+import { usePathname } from 'next/navigation'
 import { type CSSProperties, useEffect, useState } from 'react'
 
 import styles from './styles.module.css'
 
 const INTRO_DURATION = 2000
+const INTRO_SESSION_KEY = 'coastline-intro-seen'
 
 function AnimatedWord({ text, className, delay, stagger }: {
   text: string
@@ -32,10 +34,30 @@ function AnimatedWord({ text, className, delay, stagger }: {
 }
 
 export function SiteIntro() {
-  const [visible, setVisible] = useState(true)
+  const pathname = usePathname()
+  const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    if (!visible) return
+    if (pathname !== '/') {
+      // Dismiss the overlay when synchronizing with an external route change.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setVisible(false)
+      return
+    }
+
+    try {
+      if (window.sessionStorage.getItem(INTRO_SESSION_KEY)) return
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, 'true')
+    } catch {
+      // Still allow the intro when browser storage is unavailable.
+    }
+
+    // Session storage is browser-only; keep the server render free of the overlay.
+    setVisible(true)
+  }, [pathname])
+
+  useEffect(() => {
+    if (!visible || pathname !== '/') return
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const timeout = window.setTimeout(() => setVisible(false), reducedMotion.matches ? 0 : INTRO_DURATION)
@@ -46,9 +68,9 @@ export function SiteIntro() {
       window.clearTimeout(timeout)
       reducedMotion.removeEventListener('change', dismiss)
     }
-  }, [visible])
+  }, [visible, pathname])
 
-  if (!visible) return null
+  if (!visible || pathname !== '/') return null
 
   return (
     <div className={styles.intro} data-testid="site-intro">

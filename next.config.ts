@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   images: {
     localPatterns: [
       {
+        pathname: '/coastline-logo.png',
+      },
+      {
         pathname: '/api/media/file/**',
       },
       {
